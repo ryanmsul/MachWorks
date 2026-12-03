@@ -1,10 +1,10 @@
-# MachWorks afterburner test telemetry
+# Afterburner-Testing-Dashboard
 
-MachWorks is a browser-based telemetry dashboard under development. It displays four simulated wall thermocouples and two simulated absolute pressure channels, plots recent readings, flags display limits, and exports recorded samples. The dashboard runs from [`Dashboard/index.html`](Dashboard/index.html) with no build step. Hardware integration and calibration are pending.
+Afterburner-Testing-Dashboard is a browser-based telemetry dashboard under development. It displays four simulated wall thermocouples and two simulated absolute pressure channels, plots recent readings, flags display limits, and exports recorded samples. The dashboard runs from [`Dashboard/index.html`](Dashboard/index.html) with no build step. Hardware integration and calibration are pending.
 
 ## Open the dashboard in VS Code
 
-1. Open the [MachWorks repository](https://github.com/ryanmsul/MachWorks). Select **Code → Download ZIP** and extract it, or run `git clone https://github.com/ryanmsul/MachWorks.git` from a terminal with Git installed. Clone if you plan to commit and push changes.
+1. Open the [Afterburner-Testing-Dashboard repository](https://github.com/ryanmsul/MachWorks). Select **Code → Download ZIP** and extract it, or run `git clone https://github.com/ryanmsul/MachWorks.git` from a terminal with Git installed. Clone if you plan to commit and push changes.
 2. In VS Code, select **File → Open Folder…** and choose the repository folder that contains `Dashboard`. In the Explorer sidebar, expand **Dashboard** to find **index.html**.
 3. Open **Extensions** with **Ctrl+Shift+X**, search for **Live Server**, and install the extension published by **Ritwick Dey** (`ritwickdey.LiveServer`). [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ritwickdey.LiveServer)
 4. Right-click **index.html** in the Explorer sidebar and select **Open with Live Server**. If it opens in another browser, copy the address into Chrome or Edge. Use the loopback URL and port that Live Server opened, typically `http://127.0.0.1:5500/Dashboard/index.html` (equivalent to `http://localhost:5500/Dashboard/index.html` with the default setup).
