@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>MachWorks • Test telemetry</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Arial, sans-serif;
+      background: #0c1219;
+      color: #e2ebf5;
+    }
+    body {
+      max-width: 1400px;
+      margin: auto;
+      padding: 30px;
+    }
+    header,
+    nav,
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header {
+      justify-content: space-between;
+    }
+    h1 {
+      font-size: 30px;
+      margin: 10px 0;
+    }
+    small,
+    p,
+    label {
+      color: #a7b6c7;
+    }
+    button,
+    input {
+      font: inherit;
+      border: 1px solid #3b4c60;
+      background: #182432;
+      color: inherit;
+      padding: 11px;
+      border-radius: 7px;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:hover {
+      border-color: #63d5c5;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    nav {
+      margin: 25px 0;
+    }
+    .badge {
+      border: 1px solid #b98a42;
+      color: #ffd590;
+      padding: 10px;
+      border-radius: 7px;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .card,
+    .plot,
+    details {
+      background: #121d29;
+      border: 1px solid #29384a;
+      border-radius: 10px;
+      padding: 20px;
+    }
+    .value {
+      font-size: 38px;
+      margin: 15px 0;
+    }
+    .meta {
+      font-size: 13px;
+      color: #a7b6c7;
+    }
+    .plots {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin: 20px 0;
+    }
+    .chart-legend {
+      display: flex;
+      gap: 12px 18px;
+      flex-wrap: wrap;
+      margin: 12px 0;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: #a7b6c7;
+      font-size: 13px;
+    }
+    .legend-swatch {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+    }
+    .pump-panel {
+      margin: 20px 0;
+    }
+    .pump-warning {
+      display: inline-block;
+      border: 1px solid #b94d48;
+      border-radius: 7px;
+      padding: 10px;
+      color: #ffaaa3;
+      font-weight: bold;
+    }
+    .pump-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin: 16px 0;
+    }
+    .connection-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .connection-status {
+      min-width: 0;
+      padding: 14px;
+      border: 1px solid #29384a;
+      border-radius: 8px;
+    }
+    .connection-status strong {
+      display: block;
+      margin-top: 8px;
+      overflow-wrap: anywhere;
+    }
+    .jetson-address {
+      width: min(100%, 360px);
+    }
+    .pump-readout {
+      min-width: 0;
+      padding: 14px;
+      border: 1px solid #29384a;
+      border-radius: 8px;
+    }
+    .pump-readout strong {
+      display: block;
+      margin-top: 8px;
+      overflow-wrap: anywhere;
+    }
+    .pump-slider {
+      display: grid;
+      gap: 8px;
+      margin: 16px 0;
+    }
+    #pump-command {
+      width: 100%;
+      padding: 0;
+      accent-color: #63d5c5;
+    }
+    canvas {
+      width: 100%;
+      height: 230px;
+    }
+    h2 {
+      font-size: 18px;
+    }
+    #notice {
+      min-height: 25px;
+      color: #ffd590;
+    }
+    input {
+      width: 95px;
+    }
+    summary {
+      cursor: pointer;
+    }
+    pre {
+      white-space: pre-wrap;
+    }
+    footer {
+      margin-top: 22px;
+      color: #a7b6c7;
+      font-size: 13px;
+    }
+    @media (max-width: 800px) {
+      .cards {
+        grid-template-columns: 1fr 1fr;
+      }
+      .plots {
+        grid-template-columns: 1fr;
+      }
+      .connection-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      body {
+        padding: 16px;
+      }
+    }
+    @media (max-width: 520px) {
+      .pump-grid,
+      .connection-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+  <header>
+    <div>
+      <small>MACHWORKS / INSTRUMENTATION</small>
+      <h1>Afterburner test telemetry</h1>
+      <p>Four wall thermocouples · Two absolute pressure channels</p>
+    </div>
+    <span class="badge" id="state" role="status">NO DATA SOURCE</span>
+  </header>
+  <nav>
+    <button id="sim">Start simulation</button
+    ><button id="stop" disabled>Stop simulation</button
+    ><button id="record">Start recording</button
+    ><button id="export">Export CSV</button
+    ><span id="count">0 recorded samples</span>
+  </nav>
+  <div id="notice" role="status">
+    No sensor data. Start the local simulation; Jetson integration is pending.
+  </div>
+  <section class="plot" aria-labelledby="jetson-title">
+    <h2 id="jetson-title">Jetson connection</h2>
+    <p class="pump-warning">
+      Integration pending — awaiting connection details from Avionics.
+    </p>
+    <p class="meta">
+      The protocol, endpoint, and message format have not been specified. This
+      panel does not attempt a connection or verify hardware.
+    </p>
+    <label for="jetson-address">Jetson address</label>
+    <input
+      class="jetson-address"
+      id="jetson-address"
+      type="text"
+      placeholder="Not configured"
+      autocomplete="off"
+    />
+    <div class="connection-grid" aria-label="Connection status">
+      <div class="connection-status">
+        <span class="meta">Dashboard-to-Jetson</span>
+        <strong id="dashboard-jetson-status">Not configured</strong>
+      </div>
+      <div class="connection-status">
+        <span class="meta">Jetson-to-ESP32</span>
+        <strong id="jetson-esp32-status">Unknown</strong>
+      </div>
+      <div class="connection-status">
+        <span class="meta">Sensor-data freshness</span>
+        <strong id="sensor-freshness-status">Unknown — no data</strong>
+      </div>
+    </div>
+  </section>
+  <section class="plot pump-panel" aria-labelledby="pump-title">
+    <h2 id="pump-title">Simulated fuel-pump controls</h2>
+    <p class="pump-warning">SIMULATION ONLY — NO HARDWARE CONTROL.</p>
+    <p class="meta">
+      Commands below are simulated only; they do not represent measured pump
+      speed or fuel flow. Actual pump controls remain unimplemented until the
+      hardware team confirms fuel pressure, fuel flow, driver selection,
+      operating limits, feedback, and shutdown behavior.
+    </p>
+    <fieldset id="pump-controls" disabled>
+      <legend>Enabled only while sensor simulation is running</legend>
+      <label class="pump-slider" for="pump-command">
+        Pump command (%)
+        <input
+          id="pump-command"
+          type="range"
+          min="0"
+          max="100"
+          step="1"
+          value="0"
+        />
+      </label>
+      <div class="row">
+        <button id="pump-start" type="button">Start simulated pump</button>
+        <button id="pump-stop" type="button">Stop simulated pump</button>
+      </div>
+      <div class="pump-grid">
+        <div class="pump-readout">
+          <span class="meta">Selected command</span>
+          <strong id="pump-selected-display">0%</strong>
+        </div>
+        <div class="pump-readout">
+          <span class="meta">Simulated applied command</span>
+          <strong id="pump-applied">0%</strong>
+        </div>
+        <div class="pump-readout">
+          <span class="meta">Simulated status</span>
+          <strong id="pump-status" role="status">Stopped</strong>
+        </div>
+        <div class="pump-readout">
+          <span class="meta">Fuel pressure</span>
+          <strong>Not configured</strong>
+        </div>
+        <div class="pump-readout">
+          <span class="meta">Fuel flow</span>
+          <strong>Not configured</strong>
+        </div>
+      </div>
+    </fieldset>
+  </section>
+  <div class="cards" id="cards"></div>
+  <div class="plots">
+    <section class="plot">
+      <h2>Temperature <small>K · last 60 seconds</small></h2>
+      <p class="meta">
+        These channels represent temperature around the outside wall of the
+        afterburner; specific mounting positions are not assigned. The demo
+        profile is illustrative, and its wall-temperature range is awaiting
+        confirmation. The previous 1,400 K extreme estimate is not confirmed as
+        a wall temperature. Simulation readings are clearly marked.
+      </p>
+      <div class="chart-legend" aria-label="Temperature graph legend">
+        <span class="legend-item"
+          ><span class="legend-swatch" style="background:#64dfcb"></span>Wall
+          thermocouple 1</span
+        >
+        <span class="legend-item"
+          ><span class="legend-swatch" style="background:#78acff"></span>Wall
+          thermocouple 2</span
+        >
+        <span class="legend-item"
+          ><span class="legend-swatch" style="background:#ffbe72"></span>Wall
+          thermocouple 3</span
+        >
+        <span class="legend-item"
+          ><span class="legend-swatch" style="background:#d69bff"></span>Wall
+          thermocouple 4</span
+        >
+      </div>
+      <canvas id="temp" aria-label="Temperature history"></canvas>
+    </section>
+    <section class="plot">
+      <h2>Absolute pressure <small>kPa abs · last 60 seconds</small></h2>
+      <p class="meta">
+        Absolute pressure channels; physical measurement locations are not
+        confirmed.
+      </p>
+      <div class="chart-legend" aria-label="Pressure graph legend">
+        <span class="legend-item"
+          ><span class="legend-swatch" style="background:#64dfcb"></span
+          >Absolute pressure 1</span
+        >
+        <span class="legend-item"
+          ><span class="legend-swatch" style="background:#78acff"></span
+          >Absolute pressure 2</span
+        >
+      </div>
+      <canvas id="pressure" aria-label="Pressure history"></canvas>
+    </section>
+  </div>
+  <details>
+    <summary>Display alerts and integration status</summary>
+    <p>
+      Display alerts only. Limits are unset until you enter them; they do not
+      control the test equipment.
+    </p>
+    <div class="row">
+      <label
+        >Temperature high (K)
+        <input id="tlimit" type="number" placeholder="Unset" /></label
+      ><label
+        >Pressure high (kPa abs)
+        <input id="plimit" type="number" placeholder="Unset"
+      /></label>
+    </div>
+    <p>
+      Jetson protocol, endpoint, and incoming message format are pending
+      confirmation from Avionics. Once specified, an adapter can normalize
+      incoming readings and pass them through the same validation, display,
+      graphing, and recording path used by the local simulation.
+      Simulation recordings are labeled separately. Export a recording before
+      starting a new one; recordings are held in memory until this page closes.
+    </p>
+  </details>
+  <footer>
+    Monitoring only · Pump controls are simulation-only · Hardware integration
+    and calibration pending · Pressure labels are absolute, not gauge
+  </footer>
+  <script>
+    "use strict";
+    const $ = (id) => document.getElementById(id),
+      colors = ["#64dfcb", "#78acff", "#ffbe72", "#d69bff"];
+    let mode = "idle",
+      timer,
+      recording = false,
+      samples = [],
+      history = [],
+      last = 0,
+      current = null,
+      origin = 0,
+      pumpEnabled = false,
+      pumpSelected = 0,
+      pumpApplied = 0;
+    const names = [
+      "Wall thermocouple 1",
+      "Wall thermocouple 2",
+      "Wall thermocouple 3",
+      "Wall thermocouple 4",
+      "Absolute pressure 1",
+      "Absolute pressure 2",
+    ];
+    $("cards").innerHTML = names
+      .map(
+        (n, i) =>
+          `<section class="card"><small style="color:${colors[i % 4]}">${n}</small><div class="value" id="v${i}">—</div><div class="meta" id="m${i}">Awaiting data</div></section>`,
+      )
+      .join("");
+    function valid(d) {
+      return (
+        d &&
+        Number.isFinite(d.t_ms) &&
+        d.t_ms >= 0 &&
+        Array.isArray(d.tc_k) &&
+        d.tc_k.length === 4 &&
+        Array.isArray(d.p_kpa_abs) &&
+        d.p_kpa_abs.length === 2 &&
+        [...d.tc_k, ...d.p_kpa_abs].every(
+          (v) => v === null || (typeof v === "number" && Number.isFinite(v)),
+        )
+      );
+    }
+    // Future Jetson adapters normalize Celsius inputs to tc_k by adding 273.15.
+    // Keep null fault readings null.
+    function ingestIncomingData(d) {
+      if (!valid(d)) throw Error("Invalid telemetry packet");
+      last = Date.now();
+      current = d;
+      const row = {
+        ...d,
+        received: last,
+        source: mode,
+        pump_enabled_simulated: pumpEnabled,
+        pump_selected_command_pct_simulated: pumpSelected,
+        pump_applied_command_pct_simulated: pumpApplied,
+      };
+      history.push(row);
+      history = history.filter((r) => last - r.received <= 60000);
+      if (recording) {
+        samples.push(row);
+        $("count").textContent = samples.length + " recorded samples";
+      }
+      render();
+    }
+    function updateConnectionStatuses(stale) {
+      $("dashboard-jetson-status").textContent =
+        mode === "sim" ? "Simulated — no Jetson connection" : "Not configured";
+      $("jetson-esp32-status").textContent =
+        mode === "sim" ? "Simulated — not hardware-verified" : "Unknown";
+      $("sensor-freshness-status").textContent =
+        mode === "sim"
+          ? stale
+            ? "Simulated — stale"
+            : "Simulated — current"
+          : "Unknown — no data";
+    }
+    function render() {
+      const stale = !last || Date.now() - last > 2000,
+        vals = current
+          ? [...current.tc_k, ...current.p_kpa_abs]
+          : Array(6).fill(null);
+      let warnings = [];
+      vals.forEach((v, i) => {
+        const lim = $(i < 4 ? "tlimit" : "plimit").value;
+        const high = lim !== "" && v !== null && v >= Number(lim);
+        $("v" + i).textContent = stale
+          ? "—"
+          : v === null
+            ? "FAULT"
+            : v.toFixed(1) + (i < 4 ? " K" : " kPa");
+        $("v" + i).style.color = high ? "#ff8d81" : "";
+        $("m" + i).textContent = stale
+          ? mode === "sim"
+            ? "SIMULATED · No current data"
+            : "No current data"
+          : v === null
+            ? "Invalid / sensor fault"
+            : high
+              ? "HIGH — display limit exceeded"
+              : i < 4
+                ? (mode === "sim" ? "SIMULATED · " : "") +
+                  "Wall temperature · position unassigned · K"
+                : (mode === "sim" ? "SIMULATED · " : "") +
+                  "Absolute · location unconfirmed";
+        if (high && !stale) warnings.push(names[i] + " high");
+      });
+      $("state").textContent =
+        mode === "idle"
+          ? "NO DATA SOURCE"
+          : stale
+            ? "SIMULATED — STALE"
+            : "SIMULATED DATA";
+      updateConnectionStatuses(stale);
+      $("notice").textContent = warnings.length
+        ? warnings.join(" · ")
+        : mode === "sim"
+          ? "SIMULATION — all sensor readings and freshness statuses are simulated; no hardware connection is verified"
+          : "No sensor data. Start the local simulation; Jetson integration is pending.";
+      draw("temp", "tc_k");
+      draw("pressure", "p_kpa_abs");
+    }
+    function draw(id, key) {
+      const c = $(id),
+        box = c.getBoundingClientRect(),
+        dpr = devicePixelRatio || 1;
+      c.width = box.width * dpr;
+      c.height = 230 * dpr;
+      const ctx = c.getContext("2d");
+      ctx.scale(dpr, dpr);
+      const w = box.width,
+        h = 230,
+        now = Date.now(),
+        values = history
+          .flatMap((r) => r[key])
+          .filter((v) => v !== null && Number.isFinite(v)),
+        lo =
+          key === "tc_k"
+            ? Math.min(250, ...values)
+            : Math.min(80, ...values),
+        hi =
+          key === "tc_k"
+            ? Math.max(1450, ...values)
+            : Math.max(120, ...values) + 1;
+      ctx.font = "11px Arial";
+      for (let j = 0; j < 5; j++) {
+        let y = 15 + j * 45;
+        ctx.strokeStyle = "#29384a";
+        ctx.beginPath();
+        ctx.moveTo(48, y);
+        ctx.lineTo(w - 10, y);
+        ctx.stroke();
+        ctx.fillStyle = "#a7b6c7";
+        ctx.fillText((hi - ((hi - lo) * j) / 4).toFixed(0), 2, y + 4);
+      }
+      for (let i = 0; i < (key === "tc_k" ? 4 : 2); i++) {
+        ctx.strokeStyle = colors[i];
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        let prev = 0;
+        history.forEach((r) => {
+          const v = r[key][i];
+          if (v === null) {
+            prev = 0;
+            return;
+          }
+          const x = 48 + (1 - (now - r.received) / 60000) * (w - 58),
+            y = 15 + ((hi - v) / (hi - lo)) * 180;
+          if (prev && r.received - prev < 2000) ctx.lineTo(x, y);
+          else ctx.moveTo(x, y);
+          prev = r.received;
+        });
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#a7b6c7";
+      ctx.fillText("−60 s", 48, 222);
+      ctx.fillText("now", w - 35, 222);
+    }
+    function begin(m) {
+      resetPump();
+      if (recording) {
+        recording = false;
+        $("record").textContent = "Start recording";
+      }
+      mode = m;
+      $("pump-controls").disabled = m !== "sim";
+      history = [];
+      current = null;
+      last = 0;
+      origin = Date.now();
+      $("sim").disabled = true;
+      $("stop").disabled = false;
+      render();
+    }
+    // Keep these pump values local to the browser; they never issue hardware commands.
+    function resetPump() {
+      pumpEnabled = false;
+      pumpSelected = 0;
+      pumpApplied = 0;
+      $("pump-command").value = "0";
+      $("pump-selected-display").textContent = "0%";
+      $("pump-applied").textContent = "0%";
+      $("pump-status").textContent = "Stopped";
+    }
+    function renderPumpStatus() {
+      $("pump-applied").textContent = pumpApplied + "%";
+      $("pump-status").textContent = !pumpEnabled
+        ? "Stopped"
+        : pumpApplied === 0
+          ? "Enabled — zero command"
+          : "Running";
+    }
+    function simulatedTemperatures(t) {
+      const cycle = 120,
+        phase = t % cycle,
+        ambient = 298.15,
+        hot = [1253.15, 1223.15, 1188.15, 1148.15],
+        warmup = Math.max(0, Math.min(1, (phase - 12) / 33)),
+        cooldown = Math.max(0, Math.min(1, (phase - 80) / 32)),
+        smooth = (x) => x * x * (3 - 2 * x);
+      return hot.map((target, i) => {
+        let value =
+          phase < 12
+            ? ambient
+            : phase < 45
+              ? ambient + (target - ambient) * smooth(warmup)
+              : phase < 80
+                ? target
+                : phase < 112
+                  ? target + (ambient - target) * smooth(cooldown)
+                  : ambient;
+        const excursion = Math.max(0, 1 - Math.abs(phase - 62) / 1);
+        if (i === 0 && excursion >= 0.8) return 1400;
+        if (i === 0) value += excursion * (1400 - hot[0]);
+        value += 2 * Math.sin(t * 1.7 + i * 1.3);
+        return Math.max(ambient, Math.min(1400, value));
+      });
+    }
+    function stop() {
+      clearInterval(timer);
+      resetPump();
+      $("pump-controls").disabled = true;
+      mode = "idle";
+      recording = false;
+      $("record").textContent = "Start recording";
+      $("sim").disabled = false;
+      $("stop").disabled = true;
+      last = 0;
+      render();
+    }
+    $("pump-command").oninput = () => {
+      pumpSelected = Number($("pump-command").value);
+      $("pump-selected-display").textContent = pumpSelected + "%";
+      if (pumpEnabled) {
+        pumpApplied = pumpSelected;
+        renderPumpStatus();
+      }
+    };
+    $("pump-start").onclick = () => {
+      if (mode !== "sim" || $("pump-controls").disabled) return;
+      pumpEnabled = true;
+      pumpApplied = pumpSelected;
+      renderPumpStatus();
+    };
+    $("pump-stop").onclick = resetPump;
+    $("sim").onclick = () => {
+      begin("sim");
+      timer = setInterval(() => {
+        let t = (Date.now() - origin) / 1000;
+        ingestIncomingData({
+          t_ms: Math.round(t * 1000),
+          tc_k: simulatedTemperatures(t),
+          p_kpa_abs: [120 + 8 * Math.sin(t / 8), 130 + 10 * Math.sin(t / 9)],
+        });
+      }, 200);
+    };
+    $("stop").onclick = stop;
+    $("record").onclick = () => {
+      if (recording) {
+        recording = false;
+      } else {
+        if (mode === "idle" || !last || Date.now() - last > 2000) {
+          alert("Start a data source first.");
+          return;
+        }
+        if (
+          samples.length &&
+          !confirm(
+            "Start a new recording and replace the existing in-memory recording? Export CSV first to keep it.",
+          )
+        )
+          return;
+        samples = [];
+        recording = true;
+        $("count").textContent = "0 recorded samples";
+      }
+      $("record").textContent = recording
+        ? "Stop recording"
+        : "Start recording";
+    };
+    $("export").onclick = () => {
+      if (!samples.length) {
+        alert("No recorded samples. Start recording while receiving data.");
+        return;
+      }
+      const rows = [
+        "source,received_utc,device_t_ms,wall_tc1_k,wall_tc2_k,wall_tc3_k,wall_tc4_k,p1_kpa_abs,p2_kpa_abs,pump_enabled_simulated,pump_selected_command_pct_simulated,pump_applied_command_pct_simulated",
+        ...samples.map((r) =>
+          [
+            r.source,
+            new Date(r.received).toISOString(),
+            r.t_ms,
+            ...r.tc_k,
+            ...r.p_kpa_abs,
+            r.pump_enabled_simulated,
+            r.pump_selected_command_pct_simulated,
+            r.pump_applied_command_pct_simulated,
+          ]
+            .map((v) => (v === null ? "" : v))
+            .join(","),
+        ),
+      ];
+      const url = URL.createObjectURL(
+        new Blob([rows.join("\r\n")], { type: "text/csv" }),
+      );
+      const a = document.createElement("a");
+      a.href = url;
+      a.download =
+        "machworks-" +
+        samples[0].source +
+        "-" +
+        new Date().toISOString().replace(/[:.]/g, "-") +
+        ".csv";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+    window.addEventListener("beforeunload", (e) => {
+      if (samples.length || recording) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    });
+    setInterval(render, 500);
+    render();
+  </script>
+</html>
